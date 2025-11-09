@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown to DOCX Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1000px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .header .version {
+            margin-top: 10px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .status {
+            background: #f7f9fc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status.error .status-indicator {
+            background: #ef4444;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #ef4444;
+        }
+
+        .example {
+            background: #f7f9fc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .example h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #374151;
+        }
+
+        .example pre {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature {
+            background: #f7f9fc;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .feature-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .feature-desc {
+            font-size: 12px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Markdown to DOCX Converter</h1>
+            <p>输入 Markdown 内容，自动转换为 Word 文档</p>
+            <div class="version">v2.0 | Pure Python | Vercel Ready</div>
+        </div>
+
+        <div class="content">
+            <div id="status" class="status">
+                <div class="status-indicator"></div>
+                <span id="statusText">Checking server status...</span>
+            </div>
+
+            <div class="form-group">
+                <label for="markdown">Markdown 内容</label>
+                <textarea
+                    id="markdown"
+                    placeholder="在这里输入你的 Markdown 内容...
+
+支持公式: $E=mc^2$ 或 $$
+E=mc^2
+$$"
+                ></textarea>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="convertMarkdown()" id="convertBtn">
+                    转换为 DOCX
+                </button>
+                <button class="btn-secondary" onclick="loadExample()">
+                    加载示例
+                </button>
+                <button class="btn-secondary" onclick="clearContent()">
+                    清空
+                </button>
+            </div>
+
+            <div id="message"></div>
+
+            <div class="features">
+                <div class="feature">
+                    <div class="feature-icon">🚀</div>
+                    <div class="feature-title">纯 Python</div>
+                    <div class="feature-desc">无需系统依赖</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">☁️</div>
+                    <div class="feature-title">Vercel 部署</div>
+                    <div class="feature-desc">Serverless 架构</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">🔢</div>
+                    <div class="feature-title">LaTeX 公式</div>
+                    <div class="feature-desc">数学公式支持</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-title">富文本</div>
+                    <div class="feature-desc">表格、列表、代码</div>
+                </div>
+            </div>
+
+            <div class="example">
+                <h3>💡 支持的 Markdown 格式</h3>
+                <pre># 标题 (H1-H6)
+**粗体** 和 *斜体*
+`行内代码`
+
+## 列表
+1. 有序列表
+2. 项目 2
+
+- 无序列表
+- 项目 B
+
+## 代码块
+```python
+def hello():
+    print("Hello, World!")
+```
+
+## 公式
+行内公式: $E=mc^2$
+块级公式: $$
+\frac{-b \pm \sqrt{b^2-4ac}}{2a}
+$$
+
+## 表格
+| 列1 | 列2 |
+|-----|-----|
+| A   | B   |</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API base URL (auto-detect)
+        const API_BASE = window.location.origin;
+
+        // Check server health on load
+        window.addEventListener('load', checkHealth);
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                const data = await response.json();
+
+                const statusDiv = document.getElementById('status');
+                const statusText = document.getElementById('statusText');
+
+                if (data.status === 'ok') {
+                    statusDiv.classList.remove('error');
+                    statusText.textContent = `✓ 服务正常 (${data.version || 'v2.0'})`;
+                } else {
+                    statusDiv.classList.add('error');
+                    statusText.textContent = '⚠ 服务异常';
+                }
+            } catch (error) {
+                const statusDiv = document.getElementById('status');
+                const statusText = document.getElementById('statusText');
+                statusDiv.classList.add('error');
+                statusText.textContent = '✗ 无法连接到服务器';
+            }
+        }
+
+        async function convertMarkdown() {
+            const markdown = document.getElementById('markdown').value;
+            const messageDiv = document.getElementById('message');
+            const convertBtn = document.getElementById('convertBtn');
+
+            if (!markdown.trim()) {
+                showMessage('请输入 Markdown 内容', 'error');
+                return;
+            }
+
+            // Disable button and show loading
+            convertBtn.disabled = true;
+            convertBtn.innerHTML = '<span class="loading"></span> 转换中...';
+            messageDiv.innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/convert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ markdown })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '转换失败');
+                }
+
+                // Get the blob from response
+                const blob = await response.blob();
+
+                // Create a download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'converted.docx';
+                document.body.appendChild(a);
+                a.click();
+
+                // Clean up
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showMessage('✓ 转换成功！文件已开始下载', 'success');
+            } catch (error) {
+                showMessage('✗ 转换失败: ' + error.message, 'error');
+            } finally {
+                convertBtn.disabled = false;
+                convertBtn.innerHTML = '转换为 DOCX';
+            }
+        }
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        function loadExample() {
+            const example = `# Markdown to DOCX Example
+
+## 这是一个示例文档
+
+### 文本格式
+
+这是一个包含 **粗体** 和 *斜体* 文本的段落。还有 \`行内代码\` 示例。
+
+### 列表
+
+1. 第一项
+2. 第二项
+3. 第三项
+
+- 无序列表项 A
+- 无序列表项 B
+- 无序列表项 C
+
+### 公式
+
+行内公式示例：质能方程 $E=mc^2$ 是爱因斯坦的著名公式。
+
+块级公式示例（一元二次方程求根公式）：
+
+$$
+x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}
+$$
+
+### 代码块
+
+\`\`\`python
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))  # 输出: 120
+\`\`\`
+
+### 表格
+
+| 项目 | 数量 | 价格 |
+|------|------|------|
+| 苹果 | 5    | ¥10  |
+| 香蕉 | 3    | ¥6   |
+| 橙子 | 8    | ¥16  |
+
+### 引用
+
+> 这是一段引用文本。
+> 可以跨越多行。
+
+---
+
+**提示**: 点击"转换为 DOCX"按钮即可下载 Word 文档！`;
+
+            document.getElementById('markdown').value = example;
+            showMessage('示例已加载，点击"转换为 DOCX"按钮查看效果', 'success');
+        }
+
+        function clearContent() {
+            document.getElementById('markdown').value = '';
+            document.getElementById('message').innerHTML = '';
+        }
+    </script>
+</body>
+</html>
